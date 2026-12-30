@@ -18,7 +18,7 @@
 <header id="top"><a class="brand" href="#home">⚡ 家电 360</a>
 <div id="langs" role="group" aria-label="Language"><button type="button" data-l="zh">中</button><button type="button" data-l="both">中+EN</button><button type="button" data-l="en">EN</button></div></header>
 <main id="view"><p class="note pad">Loading 加载中…</p></main>
-<nav id="nav"><a href="#home" data-t="home"><i>🏠</i><b><span class="zh">首页</span><span class="en">Home</span></b></a><a href="#list" data-t="list"><i>🔎</i><b><span class="zh">电器</span><span class="en">Items</span></b></a><a href="#time" data-t="time"><i>🗺️</i><b><span class="zh">时间线</span><span class="en">History</span></b></a><a href="#quiz" data-t="quiz"><i>❓</i><b><span class="zh">测验</span><span class="en">Quiz</span></b></a><a href="#about" data-t="about"><i>ℹ️</i><b><span class="zh">关于</span><span class="en">About</span></b></a></nav>
+<nav id="nav"><a href="#home" data-t="home"><i>🏠</i><b><span class="zh">屋子</span><span class="en">House</span></b></a><a href="#list" data-t="list"><i>🔎</i><b><span class="zh">电器</span><span class="en">Items</span></b></a><a href="#time" data-t="time"><i>🗺️</i><b><span class="zh">时间线</span><span class="en">History</span></b></a><a href="#quiz" data-t="quiz"><i>❓</i><b><span class="zh">测验</span><span class="en">Quiz</span></b></a><a href="#about" data-t="about"><i>ℹ️</i><b><span class="zh">关于</span><span class="en">About</span></b></a></nav>
 <div id="modal" hidden><div class="sheet" role="dialog" aria-modal="true"><div class="mh"><h2 id="mtitle"></h2><button type="button" id="mclose" aria-label="Close">✕</button></div><div id="mtabs"></div><div id="mbody"></div></div></div>
 <script src="lib/three.min.js"></script>
 <script src="js/kit.js"></script>
@@ -31,6 +31,7 @@
 <script src="js/d-digital.js"></script>
 <script src="js/e-power.js"></script>
 <script src="js/j-journey.js"></script>
+<script src="js/w-house.js"></script>
 <script src="js/app.js"></script>
 <script>
 (function(){var nav=document.querySelector('nav');if(!nav)return;
@@ -38,7 +39,7 @@ function fix(){nav.style.paddingBottom='';var lift=0;
 nav.querySelectorAll('a,button').forEach(function(l){var b=l.getBoundingClientRect();
 [[b.left+b.width/2,b.top+b.height/2],[b.left+6,b.top+6],[b.right-6,b.top+6]].forEach(function(pt){
 var el=document.elementFromPoint(pt[0],pt[1]);
-if(el&&!nav.contains(el)&&el!==document.body&&el!==document.documentElement){if(el.closest('#modal,#simbox.fs'))return;var o=el.getBoundingClientRect();
+if(el&&!nav.contains(el)&&el!==document.body&&el!==document.documentElement){if(el.closest('#modal,#simbox.fs,#house'))return;var o=el.getBoundingClientRect();
 if(o.height<window.innerHeight*0.5){lift=Math.max(lift,window.innerHeight-o.top+8);}}});});
 lift=Math.min(lift,180);if(lift){nav.style.paddingBottom='calc('+lift+'px + env(safe-area-inset-bottom))';}document.body.style.paddingBottom=(nav.offsetHeight+16)+'px';}
 window.addEventListener('load',fix);window.addEventListener('resize',fix);

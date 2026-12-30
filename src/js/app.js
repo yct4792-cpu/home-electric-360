@@ -3,7 +3,7 @@
   'use strict';
   var H = window.H360;
   var view = document.getElementById('view'), nav = document.getElementById('nav');
-  var sim = null, lang = 'both';
+  var sim = null, house = null, lang = 'both', fromHouse = false;
   try { lang = localStorage.getItem('he360-lang') || 'both'; } catch (e) {}
 
   var ROOMS = [
@@ -65,6 +65,41 @@
       });
     });
   }
+
+  /* ---------- Expand and Close: fills the screen, works on iPhone too (which has no element full screen) ---------- */
+  var fs = null, putBack = null, putTimer = 0;
+  function expand(box, paint) {
+    if (fs) { collapse(); return; }
+    fs = { box: box, paint: paint, y: window.scrollY, native: false };
+    box.classList.add('fs'); document.documentElement.classList.add('has-fs'); document.body.classList.add('has-fs'); paint(true);
+    try {
+      var req = box.requestFullscreen || box.webkitRequestFullscreen;
+      if (req) { var r = req.call(box, { navigationUI: 'hide' }); if (r && r.catch) r.catch(function () {}); }
+    } catch (e) {}
+  }
+  function collapse() {
+    if (!fs) return;
+    var f = fs; fs = null;
+    f.box.classList.remove('fs'); document.documentElement.classList.remove('has-fs'); document.body.classList.remove('has-fs'); f.paint(false);
+    try {
+      var cur = document.fullscreenElement || document.webkitFullscreenElement;
+      if (cur) { var out = document.exitFullscreen || document.webkitExitFullscreen; var r = out.call(document); if (r && r.catch) r.catch(function () {}); }
+    } catch (e) {}
+    /* the browser puts its own scroll position back when it leaves full screen, so restore ours after that too */
+    putBack = f.y;
+    window.scrollTo(0, f.y);
+    requestAnimationFrame(function () { window.scrollTo(0, f.y); });
+    clearTimeout(putTimer);
+    putTimer = setTimeout(function () { if (putBack != null) window.scrollTo(0, putBack); putBack = null; }, 500);
+  }
+  function fsChange() {
+    if (!fs) { if (putBack != null && !(document.fullscreenElement || document.webkitFullscreenElement)) { var y = putBack; window.scrollTo(0, y); requestAnimationFrame(function () { window.scrollTo(0, y); }); } return; }
+    if (document.fullscreenElement || document.webkitFullscreenElement) fs.native = true;
+    else if (fs.native) collapse();
+  }
+  document.addEventListener('fullscreenchange', fsChange);
+  document.addEventListener('webkitfullscreenchange', fsChange);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('modal').hidden) collapse(); });
 
   /* ---------- pop-up for Wikipedia, photos, videos, maps ---------- */
   var modal = document.getElementById('modal'), mbody = document.getElementById('mbody'), mtitle = document.getElementById('mtitle'), mtabs = document.getElementById('mtabs');
@@ -130,10 +165,11 @@
     var c = it.ctrl;
     var room = roomById[it.room];
     view.innerHTML =
-      '<div class="ih"><a href="' + (room ? '#list-' + it.room : '#home') + '" class="back" aria-label="Back">‹</a><h1>' + it.e + ' ' + B(it.n) + '</h1></div>' +
+      '<div class="ih"><a href="' + (fromHouse ? '#home' : room ? '#list-' + it.room : '#home') + '" class="back" aria-label="Back">‹</a><h1>' + it.e + ' ' + B(it.n) + '</h1></div>' +
+      (fromHouse ? '<div class="row"><a class="btn" href="#home">🏠 ' + B('回到屋子|Back to the house') + '</a></div>' : '') +
       '<div id="simbox"><div id="stage">' +
       '<div class="ov tl" id="modes"><button type="button" data-m="auto" class="on">' + B('自动|Auto') + '</button><button type="button" data-m="real">' + B('外观|Outside') + '</button><button type="button" data-m="xray">' + B('X光|X-ray') + '</button></div>' +
-      '<div class="ov tr"><button type="button" id="full" title="Full screen">⛶</button><button type="button" id="sound" title="Sound">🔇</button><button type="button" id="tags" title="Labels" class="on">🏷️</button></div>' +
+      '<div class="ov tr"><button type="button" id="full" class="xp">⛶<small>' + B('放大|Expand') + '</small></button><button type="button" id="sound" title="Sound">🔇</button><button type="button" id="tags" title="Labels" class="on">🏷️</button></div>' +
       '<div class="ov br"><button type="button" id="zin" title="Zoom in">＋</button><button type="button" id="zout" title="Zoom out">－</button><button type="button" id="rst" title="Reset view">⟲</button></div>' +
       '</div><div id="panel">' +
       '<div class="cap" id="cap"></div>' +
@@ -203,25 +239,19 @@
     sbtn.textContent = H.sound.on ? '🔊' : '🔇';
     sbtn.onclick = function () { sbtn.textContent = H.sound.toggle() ? '🔊' : '🔇'; };
     $('#full').onclick = function () {
-      var on = !box.classList.contains('fs');
-      box.classList.toggle('fs', on); document.body.classList.toggle('has-fs', on);
-      $('#full').textContent = on ? '✕' : '⛶';
-      try {
-        if (on && box.requestFullscreen) box.requestFullscreen().catch(function () {});
-        else if (!on && document.fullscreenElement) document.exitFullscreen();
-      } catch (e) {}
+      expand(box, function (on) {
+        var f = document.getElementById('full'); if (f) f.innerHTML = on ? '✕<small>' + B('关闭|Close') + '</small>' : '⛶<small>' + B('放大|Expand') + '</small>';
+      });
     };
   }
-  document.addEventListener('fullscreenchange', function () {
-    var box = document.getElementById('simbox');
-    if (!document.fullscreenElement && box && box.classList.contains('fs')) { box.classList.remove('fs'); document.body.classList.remove('has-fs'); var f = document.getElementById('full'); if (f) f.textContent = '⛶'; }
-  });
 
   /* ---------- pages ---------- */
   function home() {
     var all = items();
     var pick = all.length ? all[Math.floor(Math.random() * all.length)] : null;
-    view.innerHTML = '<div class="hero"><h1>' + B('家电 360|Home Electrics 360') + '</h1><p>' + B(all.length + ' 样家里的电器，每一样都有会动的 3D 模型、X 光透视、解说和小测验。|' + all.length + ' electrical things at home, each with a moving 3D model, X-ray view, captions and a quiz.') + '</p></div>' +
+    fromHouse = false;
+    view.innerHTML = '<div id="house"></div>' +
+      '<div class="hero"><p>' + B('屋子是第一个场景。下面还有全部 ' + all.length + ' 样电器，每样都有 3D 模型。|The house is the first scene. All ' + all.length + ' electrical things are below, each with its own 3D model.') + '</p></div>' +
       (H.byId.journey ? '<a class="journey" href="#i-journey"><span>⚡</span><div><b>' + B('电是怎样来到你家的？|How does electricity reach your home?') + '</b><small>' + B('发电厂 → 电塔 → 变压器 → 电表 → 插座（3D）|Power station → pylons → transformer → meter → socket (3D)') + '</small></div></a>' : '') +
       '<h2>' + B('按房间找|Find by room') + '</h2><div class="rooms">' + ROOMS.map(function (r) {
         var n = all.filter(function (i) { return i.room === r[0]; }).length;
@@ -231,6 +261,16 @@
       '<div class="row"><button type="button" class="btn" id="install" hidden>⬇️ ' + B('安装到手机|Install app') + '</button></div>';
     var ib = $('#install');
     if (deferred) { ib.hidden = false; ib.onclick = function () { deferred.prompt(); deferred = null; ib.hidden = true; }; }
+    var box = $('#house');
+    if (!H.webgl()) { box.remove(); return; }
+    try {
+      house = H.House(box, {
+        B: B,
+        expand: function () { expand(box, function (on) { if (house) house.expanded(on); }); },
+        inspect: function (id) { collapse(); fromHouse = true; location.hash = '#i-' + id; }
+      });
+      H.house = house;
+    } catch (err) { console.error(err); box.innerHTML = '<p class="note pad">3D error: ' + esc(err.message) + '</p>'; }
   }
   var q = '';
   function listPage(room) {
@@ -300,8 +340,10 @@
   /* ---------- router ---------- */
   var scroll = {}, prevHash = '';
   function route() {
+    collapse(); putBack = null;
     if (sim) { sim.stop(); sim = null; H.current = null; }
-    closeModal(); document.body.classList.remove('has-fs');
+    if (house) { house.stop(); house = null; H.house = null; }
+    closeModal();
     scroll[prevHash] = window.scrollY;
     var h = location.hash.slice(1) || 'home';
     var tab = 'home';
@@ -316,7 +358,7 @@
     prevHash = h;
   }
   var deferred = null;
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; if (!location.hash || location.hash === '#home') route(); });
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; var ib = document.getElementById('install'); if (ib) { ib.hidden = false; ib.onclick = function () { deferred.prompt(); deferred = null; ib.hidden = true; }; } });
   window.addEventListener('hashchange', route);
   setLang(lang);
   route();

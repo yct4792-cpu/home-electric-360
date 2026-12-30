@@ -155,6 +155,8 @@
   })());
   document.addEventListener('visibilitychange', function () { if (document.hidden && snd.on) snd.toggle(); });
 
+  H.three = { renderer: getRenderer, env: function () { return envTex; }, setXray: setXray, dispose: disposeWorld };
+
   /* ---------- the simulator ---------- */
   H.Sim = function (host, item, hooks) {
     var R = getRenderer();
@@ -287,7 +289,7 @@
     }
     function frame(now) {
       raf = requestAnimationFrame(frame);
-      var dtr = Math.min(0.05, (now - last) / 1000); last = now;
+      var dtr = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
       if (document.hidden) return;
       size();
       if (!w) return;

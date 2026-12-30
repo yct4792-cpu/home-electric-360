@@ -22,3 +22,12 @@ sound and radio waves are drawn to be seen. Speeds and times are changed. Sounds
 Numbers, years, inventors, places and other text are from general knowledge, not checked against sources.
 The Wikipedia, photo, video and map pop-ups need internet and could not be tried where this was built.
 Tried in a headless browser at phone size only, not on a real phone.
+
+## The walkable house (Dec 30 2026)
+
+The home page is a first-person living room and kitchen (`src/js/w-house.js`): walk, look, jump, pick up and throw balls, switch about 20 things, and finish five missions (cooling a room, boiling a kettle, night lighting, an overloaded power strip, following the wiring with X-ray). Expand fills the screen and Close returns.
+
+Illustration only: the room, the wiring runs, the water and air effects, the temperature and watt readings, and the sounds (made in code). The watt and temperature figures are round example values, not measurements.
+
+Tests: `node tools/ui.js` (encyclopedia), `node tools/controls.js` (house controls, Expand, Close), `node tools/reach.js` (every touchable thing), `node tools/house.js` (screenshots). Checked with a software-rendered phone-size browser, not on a real phone.
+
